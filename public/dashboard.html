@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cockpit Executivo CargoPolo Yard Analytics</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              navy: {
+                50: '#f0f3fa',
+                100: '#dde4f2',
+                500: '#1d4ed8',
+                800: '#1e3a8a',
+                955: '#111e3b',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 text-slate-850 font-sans antialiased min-h-screen flex flex-col justify-between">
+    <!-- Top Header -->
+    <header class="bg-navy-800 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 md:py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-black text-xl text-white tracking-wider">CP</div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight">Grupo CargoPolo</h1>
+                    <p class="text-[10px] text-blue-200 uppercase tracking-widest font-mono font-bold">Cockpit Executivo de Pátio • YMS</p>
+                </div>
+            </div>
+            <div class="text-center md:text-right font-mono text-xs">
+                <p class="text-blue-100 font-bold">Monitoramento Comercial & SLA</p>
+                <div class="flex items-center gap-1.5 justify-center md:justify-end text-[10px] text-blue-300 mt-0.5">
+                    <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                    <span>Ticking Ativo • Ref: 2026-05-19</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 space-y-6 flex-1">
+        
+        <!-- INTRO & ACTION BAR WITH FILTERS -->
+        <section class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm flex flex-col md:flex-row gap-5 items-center justify-between">
+            <div>
+                <span class="text-xs font-semibold py-1 px-3 bg-navy-50 text-navy-800 border border-navy-100 rounded-full font-mono uppercase">
+                    Modern Executive Theme
+                </span>
+                <h2 class="text-lg font-extrabold text-navy-800 mt-2 font-sans">
+                    Filtros de Controle & Consulta Geral
+                </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <div class="flex flex-col w-full sm:w-auto">
+                    <span class="text-[9px] font-bold font-mono text-gray-400 uppercase mb-1">Buscar</span>
+                    <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Placa, Motorista, DT..." class="px-3 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600 placeholder-gray-400 w-full sm:w-44">
+                </div>
+                <div class="flex flex-col w-full sm:w-auto">
+                    <span class="text-[9px] font-bold font-mono text-gray-400 uppercase mb-1">Transportadora</span>
+                    <select id="carrierSelect" onchange="applyFilters()" class="px-2.5 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600 w-full">
+                        <option value="TODOS">Todos</option>
+                        <option value="CARGOPOLO">CARGOPOLO</option>
+                        <option value="RODOVIARIO LUZ">RODOVIARIO LUZ</option>
+                        <option value="EXPRESS LOG">EXPRESS LOG</option>
+                    </select>
+                </div>
+                <div class="flex flex-col w-full sm:w-auto">
+                    <span class="text-[9px] font-bold font-mono text-gray-400 uppercase mb-1">Doca</span>
+                    <select id="dockSelect" onchange="applyFilters()" class="px-2.5 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600 w-full">
+                        <option value="TODOS">Todos</option>
+                        <option value="Doca 1">Doca 1</option>
+                        <option value="Doca 2">Doca 2</option>
+                        <option value="Doca 3">Doca 3</option>
+                        <option value="Doca 4">Doca 4</option>
+                        <option value="Sem Alocação">Sem Alocação</option>
+                    </select>
+                </div>
+                <div class="flex flex-col w-full sm:w-auto self-end">
+                    <button onclick="simulateEvent()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm">
+                        Simular Entrada
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. TOPO COM KPIS (CARDS) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- KPI 1 -->
+            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-mono text-gray-400 uppercase font-black uppercase tracking-wider">Veículos Hoje</span>
+                    <h2 class="text-3xl font-extrabold text-navy-800 mt-2" id="kpiTotal">7</h2>
+                    <p class="text-[10px] text-green-600 font-semibold mt-1">▲ Alinhado com o Gate</p>
+                </div>
+                <div class="p-3 bg-blue-50 text-blue-800 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 01.293.707V15a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path></svg>
+                </div>
+            </div>
+
+            <!-- KPI 2 -->
+            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-mono text-gray-400 uppercase font-black uppercase tracking-wider">Turnaround Médio (TMP)</span>
+                    <h2 class="text-3xl font-extrabold text-navy-800 mt-2" id="kpiTMP">03:32</h2>
+                    <p class="text-[10px] text-red-600 font-semibold mt-1">🚨 Superior à Meta (&lt;03h)</p>
+                </div>
+                <div class="p-3 bg-blue-50 text-blue-800 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+            </div>
+
+            <!-- KPI 3 -->
+            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-mono text-gray-400 uppercase font-black uppercase tracking-wider">Docas Ocupadas</span>
+                    <h2 class="text-3xl font-extrabold text-navy-800 mt-2" id="kpiDocks">4 / 8</h2>
+                    <p class="text-[10px] text-indigo-600 font-semibold mt-1">50% de taxa de ocupação</p>
+                </div>
+                <div class="p-3 bg-blue-50 text-blue-800 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                </div>
+            </div>
+
+            <!-- KPI 4 -->
+            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-mono text-gray-400 uppercase font-black uppercase tracking-wider">Finalizadas no Prazo</span>
+                    <h2 class="text-3xl font-extrabold text-green-600 mt-2" id="kpiSLA">80%</h2>
+                    <p class="text-[10px] text-slate-500 font-semibold mt-1">Conforme histórico CargoPolo</p>
+                </div>
+                <div class="p-3 bg-green-50 text-green-600 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. INDICADOR "GARGALOS" (IA SIMULADA) -->
+        <section class="bg-red-50 border border-red-200 rounded-xl p-5 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-3">
+                <svg class="w-5 h-5 text-red-600 cursor-pointer" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div>
+                    <h3 class="font-bold text-red-950 uppercase tracking-wider font-mono text-xs">Gargalos de Tempo e Alertas Importantes (IA de Escala)</h3>
+                    <p class="text-xs text-red-700 font-sans">Sinalizador prioritário incidindo se TMP total superior a 4 horas (&gt;240 min)</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4" id="alertsGrid">
+                <!-- Row Alert 1 -->
+                <div class="p-3 bg-white border border-red-200 rounded-lg text-xs leading-relaxed flex items-start gap-2.5">
+                    <span class="w-2.5 h-2.5 bg-red-600 rounded-full shrink-0 mt-1 animate-ping"></span>
+                    <div>
+                        <strong class="text-red-950 block">ALERTA DEDICADO • Doca Excedida</strong>
+                        Motorista <span class="font-bold underline text-red-700">PEDRO PAULINO</span> está há 4h e 36m na Doca 2 (Placa PZX8Y90). Intervenção recomendada!
+                    </div>
+                </div>
+                <!-- Row Alert 2 -->
+                <div class="p-3 bg-white border border-red-200 rounded-lg text-xs leading-relaxed flex items-start gap-2.5">
+                    <span class="w-2.5 h-2.5 bg-amber-500 rounded-full shrink-0 mt-1"></span>
+                    <div>
+                        <strong class="text-amber-800 block">ALERTA DE GIRO • Permanência Extrema</strong>
+                        Veículo <span class="font-bold uppercase">FLK4H22</span> (ANTONIO PEREIRA - Express Log) registrou TMP excessivo de 6h e 30m na Doca 3. Alerta de Demurrage Ativado.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. GRÁFICO PRINCIPAL -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Graph container -->
+            <div class="lg:col-span-7 bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h3 class="font-bold text-navy-800 text-sm uppercase font-mono tracking-wider">Tempo Médio por Tipo de Operação (Nos Últimos 7 Dias)</h3>
+                    <p class="text-xs text-slate-500 mt-1">Consolidação estatística em minutos para Descarga, Carregamento e Amarração de carga</p>
+                </div>
+                <div class="mt-4 h-[250px] relative">
+                    <canvas id="opsChart"></canvas>
+                </div>
+                <div class="border-t border-gray-100 pt-3 mt-4 flex items-center justify-between text-[11px] text-gray-500 font-mono">
+                    <span>Azul: Descarga (TMD) • Índigo: Carregamento (TMC) • Cinza: Amarração (TMA)</span>
+                </div>
+            </div>
+
+            <!-- Guidelines and strategic goals box -->
+            <div class="lg:col-span-5 bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h3 class="font-bold text-navy-800 text-sm uppercase font-mono tracking-wider">Diretrizes Legais de Permanência</h3>
+                    <p class="text-xs text-slate-500 mt-1">Regras reguladas pelo Grupo CargoPolo em conformidade com o CD</p>
+                </div>
+                <div class="space-y-3.5 mt-4">
+                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg flex justify-between items-center text-xs">
+                        <div>
+                            <strong class="text-navy-800 block">CARGOPOLO (Próprio)</strong>
+                            <span class="text-[10px] text-slate-400 font-mono">15 Viagens Operadas • SLA 95%</span>
+                        </div>
+                        <span class="text-[10px] bg-green-50 text-green-700 border border-green-200 py-0.5 px-2 rounded font-bold font-mono uppercase">Conforme</span>
+                    </div>
+
+                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg flex justify-between items-center text-xs">
+                        <div>
+                            <strong class="text-navy-800 block">RODOVIARIO LUZ</strong>
+                            <span class="text-[10px] text-slate-400 font-mono">2 Viagens Operadas • SLA 89%</span>
+                        </div>
+                        <span class="text-[10px] bg-green-50 text-green-700 border border-green-200 py-0.5 px-2 rounded font-bold font-mono uppercase">Conforme</span>
+                    </div>
+
+                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg flex justify-between items-center text-xs">
+                        <div>
+                            <strong class="text-navy-800 block">EXPRESS LOG</strong>
+                            <span class="text-[10px] text-slate-400 font-mono">1 Viagem Operada • SLA 81%</span>
+                        </div>
+                        <span class="text-[10px] bg-red-50 text-red-600 border border-red-200 py-0.5 px-2 rounded font-bold font-mono uppercase">Gargalo</span>
+                    </div>
+                </div>
+                <div class="mt-4 p-3.5 bg-blue-50/50 border border-blue-100 rounded-lg text-xs leading-relaxed text-blue-900">
+                    <strong>Regulamentação YMS:</strong> Caminhões com amarração física (carga estrutural sider) necessitam de check-in obrigatório por CPF na portaria para evitar passivos.
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. TABELA DINÂMICA (EM TEMPO REAL) -->
+        <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-navy-800 font-mono uppercase tracking-wider">Monitor em Tempo Real das Placas de Pátio</h3>
+                    <p class="text-xs text-gray-500">O tempo de permanência acumula minutos dinamicamente a cada simulação</p>
+                </div>
+                <div class="text-xs bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-100 font-semibold font-mono flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span>
+                    Real-time Simulator Ticking
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-700">
+                    <thead class="bg-gray-50 border-b border-gray-200 text-[10px] font-mono font-bold uppercase text-slate-500">
+                        <tr>
+                            <th class="py-3 px-5">Placa / Detalhes</th>
+                            <th class="py-3 px-5">Motorista / Contato</th>
+                            <th class="py-3 px-5">Status</th>
+                            <th class="py-3 px-5">Doca Alocada</th>
+                            <th class="py-3 px-5">Tempo Operação (TMP)</th>
+                            <th class="py-3 px-5 text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-gray-100 font-sans">
+                        <!-- Filled in via javascript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Global Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-8 text-center font-mono text-[11px] mt-12 border-t border-slate-950">
+        <div class="max-w-7xl mx-auto px-4 space-y-2">
+            <p>Grupo CargoPolo Yard Management Systems (YMS) • Estúdio de Analytics</p>
+            <p class="text-slate-650">Este arquivo é totalmente auto-contido com Tailwind CSS v3 e Chart.js via CDN.</p>
+        </div>
+    </footer>
+
+    <!-- LOGISTICS LOGIC SCRIPTS -->
+    <script>
+        // Real, clean structured mock data representing standard log record
+        let records = [
+            {
+                placa: "PZX8Y90",
+                dt: "12270992",
+                motorista: "PEDRO PAULINO",
+                transportadora: "RODOVIARIO LUZ",
+                status: "Em Doca",
+                doca: "Doca 2",
+                tmp: 276, // 4h36 (exceeded)
+                tipoCarreta: "Sider 3 Eixos",
+                tipoOperacao: "DESCARGA_DIRETA"
+            },
+            {
+                placa: "EFO1B13",
+                dt: "12270018",
+                motorista: "PEDRO PAULINO",
+                transportadora: "CARGOPOLO",
+                status: "Finalizado",
+                doca: "Doca 1",
+                tmp: 162, // 2h42
+                tipoCarreta: "Sider 3 Eixos",
+                tipoOperacao: "DESCARGA_BALDEIO_DROP"
+            },
+            {
+                placa: "JXG9G41",
+                dt: "12270119",
+                motorista: "JOÃO ALMEIDA",
+                transportadora: "CARGOPOLO",
+                status: "Finalizado",
+                doca: "Doca 4",
+                tmp: 215, // 3h35
+                tipoCarreta: "Graneleiro",
+                tipoOperacao: "CARREGAMENTO_SOLTO"
+            },
+            {
+                placa: "DRI5320",
+                dt: "12270144",
+                motorista: "MARCOS SILVA",
+                transportadora: "CARGOPOLO",
+                status: "Em Doca",
+                doca: "Doca 2",
+                tmp: 152,
+                tipoCarreta: "Sider 2 Eixos",
+                tipoOperacao: "DESCARGA_DIRETA"
+            },
+            {
+                placa: "GHY2A90",
+                dt: "12270155",
+                motorista: "CARLOS SOUZA",
+                transportadora: "RODOVIARIO LUZ",
+                status: "Em Pátio",
+                doca: "Sem Alocação",
+                tmp: 27,
+                tipoCarreta: "Baú Frigorífico",
+                tipoOperacao: "CARREGAMENTO_DROP"
+            },
+            {
+                placa: "FLK4H22",
+                dt: "12270222",
+                motorista: "ANTONIO PEREIRA",
+                transportadora: "EXPRESS LOG",
+                status: "Finalizado",
+                doca: "Doca 3",
+                tmp: 390, // 6h30
+                tipoCarreta: "Sider 3 Eixos",
+                tipoOperacao: "DESCARGA_INTERNA"
+            }
+        ];
+
+        // Format helper
+        function formatMinutesToHHMM(totalMinutes) {
+            const h = Math.floor(totalMinutes / 60);
+            const m = Math.floor(totalMinutes % 60);
+            return String(h).padStart(2, '0') + ":" + String(m).padStart(2, '0');
+        }
+
+        // Ticking effect - Increment times of active vehicles by 1 minute every 5 seconds
+        setInterval(() => {
+            records.forEach(rec => {
+                if (rec.status === "Em Pátio" || rec.status === "Em Doca") {
+                    rec.tmp += 1;
+                }
+            });
+            updateKPIS();
+            renderTable();
+            renderAlerts();
+        }, 5000);
+
+        function sim(min) {
+            return formatMinutesToHHMM(min);
+        }
+
+        // Apply filters & Redraw table
+        function applyFilters() {
+            renderTable();
+        }
+
+        function renderTable() {
+            const search = document.getElementById("searchInput").value.toLowerCase();
+            const carrier = document.getElementById("carrierSelect").value;
+            const dock = document.getElementById("dockSelect").value;
+
+            const tbody = document.getElementById("tableBody");
+            tbody.innerHTML = "";
+
+            const filtered = records.filter(rec => {
+                const matchesSearch = rec.placa.toLowerCase().includes(search) || rec.motorista.toLowerCase().includes(search);
+                const matchesCarrier = carrier === "TODOS" || rec.transportadora === carrier;
+                const matchesDock = dock === "TODOS" || rec.doca === dock;
+                return matchesSearch && matchesCarrier && matchesDock;
+            });
+
+            filtered.forEach(rec => {
+                const isBottleneck = rec.tmp > 240 && rec.status !== "Finalizado";
+                const row = document.createElement("tr");
+                row.className = `transition-colors hover:bg-slate-50 \${isBottleneck ? "bg-red-50 hover:bg-red-100" : ""}`;
+                
+                row.innerHTML = `
+                    <td class="py-3 px-5 font-mono font-bold flex flex-col">
+                        <span class="\${isBottleneck ? "text-red-700" : "text-navy-800"}">\${rec.placa}</span>
+                        <span class="text-[9px] font-normal text-slate-400">DT \${rec.dt} • \${rec.tipoCarreta}</span>
+                    </td>
+                    <td class="py-3 px-5">
+                        <strong class="text-slate-900 block">\${rec.motorista}</strong>
+                        <span class="text-[9px] text-slate-400 uppercase font-mono">\${rec.transportadora}</span>
+                    </td>
+                    <td class="py-3 px-5">
+                        <span class="px-2.5 py-1 text-[8px] uppercase font-black tracking-wider rounded-full font-bold \${
+                            rec.status === "Finalizado" ? "bg-green-100 text-green-800" :
+                            rec.status === "Em Doca" ? "bg-blue-100 text-blue-800" :
+                            "bg-amber-100 text-amber-800"
+                        }">\${rec.status}</span>
+                    </td>
+                    <td class="py-3 px-5 font-semibold text-slate-800 font-mono">\${rec.doca}</td>
+                    <td class="py-3 px-5 font-mono flex flex-col">
+                        <span class="font-extrabold \${isBottleneck ? "text-red-650 font-black text-red-600" : "text-slate-800"}">\${formatMinutesToHHMM(rec.tmp)}</span>
+                        \${isBottleneck ? '<span class="text-[8px] font-black text-red-500 uppercase tracking-widest font-extrabold">▲ EXCEDENTE</span>' : ' <span class="text-[8px] font-medium text-green-600 uppercase font-bold">SLA Regular</span>'}
+                    </td>
+                    <td class="py-3 px-5 text-right">
+                        <button onclick="showDetails('\${rec.placa}')" class="bg-navy-800 text-white rounded font-medium text-[11px] px-3 py-1 bg-blue-900 hover:bg-blue-800">Detalhar</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function showDetails(placa) {
+            const rec = records.find(r => r.placa === placa);
+            if(rec) {
+                alert(`[Dossiê YMS Grupo CargoPolo]\\n\\nPlaca: \${rec.placa}\\nMotorista: \${rec.motorista}\\nTransportadora: \${rec.transportadora}\\nDoca Ativa: \${rec.doca}\\nOperação: \${rec.tipoOperacao}\\nTempo total (TMP): \${formatMinutesToHHMM(rec.tmp)} minutos (\${rec.tmp} min)\\nStatus: \${rec.status}\\n\\nInformações seguras em compliance com a ANTT.`);
+            }
+        }
+
+        // Update KPIs
+        function updateKPIS() {
+            document.getElementById("kpiTotal").innerText = records.length + " Active";
+            
+            // Calc average TMP
+            const avg = Math.round(records.reduce((sum, r) => sum + r.tmp, 0) / records.length);
+            document.getElementById("kpiTMP").innerText = formatMinutesToHHMM(avg);
+
+            // Calc occupied docks
+            const occupied = new Set(records.filter(r => r.status === "Em Doca").map(r => r.doca)).size;
+            document.getElementById("kpiDocks").innerText = `${occupied} / 8`;
+
+            // SLA Finished
+            const completed = records.filter(r => r.status === "Finalizado");
+            const completedOnTime = completed.filter(r => r.tmp <= 240).length;
+            const sla = completed.length ? Math.round((completedOnTime / completed.length) * 100) : 80;
+            document.getElementById("kpiSLA").innerText = sla + "%";
+        }
+
+        // Render Bottlenecks & Alerts list
+        function renderAlerts() {
+            const grid = document.getElementById("alertsGrid");
+            grid.innerHTML = "";
+
+            records.forEach(rec => {
+                if (rec.motorista.replace(/\s+/g, "").toUpperCase() === "PEDROPAULINO" && rec.status !== "Finalizado") {
+                    const alertDiv = document.createElement("div");
+                    alertDiv.className = "p-3 bg-white border border-red-200 rounded-lg text-xs leading-relaxed flex items-start gap-2.5 shadow-sm";
+                    alertDiv.innerHTML = `
+                        <span class="w-2.5 h-2.5 bg-red-600 rounded-full shrink-0 mt-1 animate-ping"></span>
+                        <div>
+                            <strong class="text-red-950 block">ALERTA DEDICADO • Doca Excedida</strong>
+                            Motorista <span class="font-bold underline text-red-700">PEDRO PAULINO</span> está há \${Math.floor(rec.tmp / 60)}h na \${rec.doca} (\${rec.tmp} min). Necessária intervenção!
+                        </div>
+                    `;
+                    grid.appendChild(alertDiv);
+                } else if (rec.tmp > 240 && rec.status !== "Finalizado") {
+                    const alertDiv = document.createElement("div");
+                    alertDiv.className = "p-3 bg-white border border-red-200 rounded-lg text-xs leading-relaxed flex items-start gap-2.5 shadow-sm";
+                    alertDiv.innerHTML = `
+                        <span class="w-2.5 h-2.5 bg-amber-500 rounded-full shrink-0 mt-1"></span>
+                        <div>
+                            <strong class="text-amber-800 block">ALERTA DE GIRO • Permanência Extrema</strong>
+                            Veículo <span class="font-bold uppercase">\${rec.placa}</span> (\${rec.motorista}) registrou TMP excedendo 4 horas (\${formatMinutesToHHMM(rec.tmp)}).
+                        </div>
+                    `;
+                    grid.appendChild(alertDiv);
+                }
+            });
+        }
+
+        // Simulate Event
+        function simulateEvent() {
+            const plates = ["KLS2B99", "OPO4G11", "MNO8Y53", "WER2R12", "PLM7N88"];
+            const drivers = ["JOÃO ALMEIDA", "CARLOS ALBERTO", "MARCOS SILVA", "RODRIGO CRUZ", "ANTONIO PEREIRA"];
+            const carriers = ["CARGOPOLO", "RODOVIARIO LUZ", "EXPRESS LOG"];
+            const docs = ["Doca 1", "Doca 2", "Doca 3", "Doca 4"];
+
+            const randomPlate = plates[Math.floor(Math.random() * plates.length)];
+            const randomDriver = drivers[Math.floor(Math.random() * drivers.length)];
+            const randomCarrier = carriers[Math.floor(Math.random() * carriers.length)];
+            const randomDock = docs[Math.floor(Math.random() * docs.length)];
+
+            const newRec = {
+                placa: randomPlate,
+                dt: Math.floor(10000000 + Math.random() * 90000000).toString(),
+                motorista: randomDriver,
+                transportadora: randomCarrier,
+                status: "Em Doca",
+                doca: randomDock,
+                tmp: 10,
+                tipoCarreta: "Sider 3 Eixos",
+                tipoOperacao: "DESCARGA_BALDEIO_DROP"
+            };
+
+            records.unshift(newRec);
+            applyFilters();
+            updateKPIS();
+            renderAlerts();
+            alert(`Novo veículo registrado com sucesso via Gate!\\n\\nPlaca: \${randomPlate}\\nMotorista: \${randomDriver}\\nAlocação: \${randomDock}`);
+        }
+
+        // Boot
+        updateKPIS();
+        renderTable();
+        renderAlerts();
+
+        // Chart.js Drawing
+        const ctx = document.getElementById('opsChart').getContext('2d');
+        const opsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['13/05', '14/05', '15/05', '16/05', '17/05', '18/05', '19/05 (Hoje)'],
+                datasets: [
+                    {
+                        label: 'Descarga Média (min)',
+                        data: [35, 42, 28, 30, 45, 19, 25],
+                        backgroundColor: '#1d4ed8',
+                        borderRadius: 4,
+                    },
+                    {
+                        label: 'Carregamento Médio (min)',
+                        data: [45, 38, 52, 49, 55, 34, 40],
+                        backgroundColor: '#4f46e5',
+                        borderRadius: 4,
+                    },
+                    {
+                        label: 'Amarração Média (min)',
+                        data: [15, 20, 18, 12, 25, 15, 10],
+                        backgroundColor: '#94a3b8',
+                        borderRadius: 4,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 10
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Minutos',
+                            font: {
+                                size: 10,
+                                weight: 'bold'
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

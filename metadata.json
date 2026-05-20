@@ -1,0 +1,8 @@
+{
+  "name": "CargoPolo Yard Analytics_1.2",
+  "description": "Sistema de inteligência de pátio CargoPolo. Oferece visualizações executivas e operacionais, métricas de TMD/TMC/TMP, e um assistente inteligente de engenharia de dados.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
